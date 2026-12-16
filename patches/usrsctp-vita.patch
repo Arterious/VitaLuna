@@ -1,0 +1,39 @@
+diff --git a/usrsctplib/user_environment.c b/usrsctplib/user_environment.c
+index ea52f0a..3e933ea 100755
+--- a/usrsctplib/user_environment.c
++++ b/usrsctplib/user_environment.c
+@@ -374,6 +374,34 @@ read_random(void *buf, size_t size)
+ 	return;
+ }
+ 
++void
++finish_random(void)
++{
++	return;
++}
++#elif defined(__vita__)
++#include <psp2/kernel/rng.h>
++
++void
++init_random(void)
++{
++	return;
++}
++
++void
++read_random(void *buf, size_t size)
++{
++	size_t position = 0;
++	while (position < size) {
++		size_t n = size - position;
++		if (n > 64)
++			n = 64;
++		sceKernelGetRandomNumber((char *)buf + position, n);
++		position += n;
++	}
++	return;
++}
++
+ void
+ finish_random(void)
+ {

@@ -1,0 +1,18 @@
+diff --git a/src/impl/sctptransport.cpp b/src/impl/sctptransport.cpp
+--- a/src/impl/sctptransport.cpp
++++ b/src/impl/sctptransport.cpp
+@@ -347,7 +347,13 @@ struct sockaddr_conn SctpTransport::getSockAddrConn(uint16_t port) {
+ 	sconn.sconn_family = AF_CONN;
+ 	sconn.sconn_port = htons(port);
+ 	sconn.sconn_addr = this;
+-#ifdef HAVE_SCONN_LEN
++#if defined(__vita__)
++	static_assert(offsetof(struct sockaddr_conn, sconn_family) ==
++	              offsetof(struct sockaddr, sa_family), "AF_CONN sockaddr ABI mismatch");
++	static_assert(offsetof(struct sockaddr_conn, sconn_len) ==
++	              offsetof(struct sockaddr, sa_len), "AF_CONN sockaddr length ABI mismatch");
++	sconn.sconn_len = sizeof(sconn);
++#elif defined(HAVE_SCONN_LEN)
+ 	sconn.sconn_len = sizeof(sconn);
+ #endif
+ 	return sconn;

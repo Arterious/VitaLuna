@@ -1,0 +1,56 @@
+name: Build VitaLuna
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install host security test dependencies
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev libcurl4-openssl-dev libpng-dev libjpeg-dev clang
+      - name: Host regression tests
+        run: |
+          sha256sum -c source-hashes.sha256
+          bash tests/run-host-tests.sh
+          bash tests/run-fuzz-tests.sh
+          python3 tools/ca_maintenance.py . --local-only
+      - name: Build VPK with official VitaSDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull vitasdk/vitasdk@sha256:84c96c1668e25b4c5ac20412fba049f54afbaf6bb042fa8024b8197f34249b2c
+          docker image inspect vitasdk/vitasdk@sha256:84c96c1668e25b4c5ac20412fba049f54afbaf6bb042fa8024b8197f34249b2c --format '{{json .RepoDigests}}' | tee SDK-image.txt
+          docker run --rm --user "$(id -u):0" -e HOME=/tmp \
+            -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk@sha256:84c96c1668e25b4c5ac20412fba049f54afbaf6bb042fa8024b8197f34249b2c \
+            bash -c 'set -e; arm-vita-eabi-gcc --version; bash build.sh' 2>&1 | tee build.log
+      - name: Generate build SBOM
+        run: python3 tools/generate_sbom.py .
+      - name: Upload VPK and debugging symbols
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: VitaLuna-v0.63
+          path: |
+            VitaLuna.vpk
+            build/app/VitaLuna
+            build/app/VitaLuna.map
+            SDK-image.txt
+            dependency-provenance.txt
+            source-hashes.sha256
+            sbom.cdx.json
+            ca-report.json
+            vpk-verification.json
+          if-no-files-found: error
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: VitaLuna-build-log
+          path: build.log
+          if-no-files-found: ignore

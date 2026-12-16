@@ -1,0 +1,2 @@
+# Keep every file byte-for-byte as committed, so source-hashes.sha256 matches on every OS.
+* -text

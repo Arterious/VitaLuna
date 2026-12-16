@@ -1,0 +1,10 @@
+build/
+*.vpk
+account.*
+device.key
+log.txt
+consent.txt
+
+# Never commit release signing private keys
+*.key
+!keys/*.pem

@@ -1,0 +1,64 @@
+name: Bug report
+description: Something isn't working in VitaLuna
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        **Before you attach anything, please read this.** VitaLuna handles your Amazon login, so:
+
+        - **Only attach `ux0:data/VitaLuna/log.txt`.** It's designed to contain no tokens, cookies or session details, but please skim it first anyway.
+        - **Never attach crash dumps** (`.psp2dmp` files). They're raw memory and can contain your live Amazon login.
+        - **Never attach account files** from `ux0:data/VitaLuna/`, such as `account-v2.bin`.
+        - **Never post a photo of the sign-in code** while it's still valid.
+
+        If you think you've found a security problem, please don't use this form. Report it privately from the repository's Security tab instead.
+  - type: input
+    id: version
+    attributes:
+      label: VitaLuna version
+      description: Shown in the log's first line, e.g. v0.63
+      placeholder: v0.63
+    validations:
+      required: true
+  - type: dropdown
+    id: region
+    attributes:
+      label: Amazon store region
+      options: [GB, US, CA, DE, FR, IT, ES]
+    validations:
+      required: true
+  - type: dropdown
+    id: fps
+    attributes:
+      label: Frame rate
+      options: ["30 FPS", "60 FPS", "Didn't get as far as streaming"]
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What were you doing, what did you expect, and what happened instead? Include the game if it's game-specific.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup
+      description: Vita model (1000 or 2000, or PS TV), firmware and HENkaku or Ensō, roughly how far from the router, and any plugins you run.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag `log.txt` here, or paste its contents. Log only, nothing else.
+      render: text
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I've only attached log.txt, and no crash dumps, account files or sign-in codes.
+          required: true

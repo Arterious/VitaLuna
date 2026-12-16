@@ -1,0 +1,89 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2c2b0e8..9e73f4f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,7 +18,7 @@ option(ENABLE_LOCALHOST_ADDRESS "List localhost addresses in candidates" OFF)
+ option(ENABLE_LOCAL_ADDRESS_TRANSLATION "Translate local addresses to localhost" OFF)
+ 
+ set(CMAKE_C_STANDARD 11)
+-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
+ set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake/Modules)
+ 
+ include(GNUInstallDirs)
+diff --git a/src/conn_poll.c b/src/conn_poll.c
+index 4bb5ee3..b9bb393 100644
+--- a/src/conn_poll.c
++++ b/src/conn_poll.c
+@@ -21,7 +21,7 @@
+ 
+ typedef struct registry_impl {
+ 	thread_t thread;
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__vita__)
+ 	socket_t interrupt_sock;
+ #else
+ 	int interrupt_pipe_out;
+@@ -75,10 +75,14 @@ int conn_poll_registry_init(conn_registry_t *registry, udp_socket_config_t *conf
+ 		return -1;
+ 	}
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__vita__)
+ 	udp_socket_config_t interrupt_config;
+ 	memset(&interrupt_config, 0, sizeof(interrupt_config));
++	#ifdef __vita__
++	interrupt_config.bind_address = "127.0.0.1";
++#else
+ 	interrupt_config.bind_address = "localhost";
++#endif
+ 	registry_impl->interrupt_sock = udp_create_socket(&interrupt_config);
+ 	if (registry_impl->interrupt_sock == INVALID_SOCKET) {
+ 		JLOG_FATAL("Dummy socket creation failed");
+@@ -111,7 +115,7 @@ int conn_poll_registry_init(conn_registry_t *registry, udp_socket_config_t *conf
+ 	return 0;
+ 
+ error:
+-#ifndef _WIN32
++#if !defined(_WIN32) && !defined(__vita__)
+ 	close(registry_impl->interrupt_pipe_out);
+ 	close(registry_impl->interrupt_pipe_in);
+ #endif
+@@ -126,7 +130,7 @@ void conn_poll_registry_cleanup(conn_registry_t *registry) {
+ 	JLOG_VERBOSE("Waiting for connections thread");
+ 	thread_join(registry_impl->thread, NULL);
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__vita__)
+ 	closesocket(registry_impl->interrupt_sock);
+ #else
+ 	close(registry_impl->interrupt_pipe_out);
+@@ -173,7 +177,7 @@ int conn_poll_prepare(conn_registry_t *registry, pfds_record_t *pfds, timestamp_
+ 	registry_impl_t *registry_impl = registry->impl;
+ 	struct pollfd *interrupt_pfd = pfds->pfds;
+ 	assert(interrupt_pfd);
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__vita__)
+ 	interrupt_pfd->fd = registry_impl->interrupt_sock;
+ #else
+ 	interrupt_pfd->fd = registry_impl->interrupt_pipe_in;
+@@ -443,7 +447,7 @@ void conn_poll_change_tcp_state(juice_agent_t *agent, tcp_state_t state) {
+ int conn_poll_process(conn_registry_t *registry, pfds_record_t *pfds) {
+ 	struct pollfd *interrupt_pfd = pfds->pfds;
+ 	if (interrupt_pfd->revents & POLLIN) {
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__vita__)
+ 		char dummy;
+ 		addr_record_t src;
+ 		while (udp_recvfrom(interrupt_pfd->fd, &dummy, 1, &src) >= 0) {
+@@ -596,8 +600,8 @@ int conn_poll_interrupt(juice_agent_t *agent) {
+ 	JLOG_VERBOSE("Interrupting connections thread");
+ 
+ 	char dummy = 0;
+-#ifdef _WIN32
+-	if (udp_sendto_self(registry_impl->interrupt_sock, &dummy, 0) < 0) {
++#if defined(_WIN32) || defined(__vita__)
++	if (udp_sendto_self(registry_impl->interrupt_sock, &dummy, 1) < 0) {
+ 		if (sockerrno != SEAGAIN && sockerrno != SEWOULDBLOCK) {
+ 			JLOG_WARN("Failed to interrupt poll by triggering socket, errno=%d", sockerrno);
+ 		}

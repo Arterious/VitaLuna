@@ -1,0 +1,60 @@
+diff --git a/library/entropy_poll.c b/library/entropy_poll.c
+index 9ece5bb..6ed461d 100644
+--- a/library/entropy_poll.c
++++ b/library/entropy_poll.c
+@@ -31,7 +31,7 @@
+ 
+ #if !defined(unix) && !defined(__unix__) && !defined(__unix) && \
+     !defined(__APPLE__) && !defined(_WIN32) && !defined(__QNXNTO__) && \
+-    !defined(__HAIKU__) && !defined(__midipix__) && !defined(__MVS__)
++    !defined(__HAIKU__) && !defined(__midipix__) && !defined(__MVS__) && !defined(__vita__)
+ #error \
+     "Platform entropy sources only work on Unix and Windows, see MBEDTLS_NO_PLATFORM_ENTROPY in mbedtls_config.h"
+ #endif
+@@ -157,6 +157,10 @@ static int sysctl_arnd_wrapper(unsigned char *buf, size_t buflen)
+ 
+ const char *mbedtls_platform_dev_random = MBEDTLS_PLATFORM_DEV_RANDOM;
+ 
++#if defined(__vita__)
++int getentropy(void *buf, size_t len);
++#endif
++
+ int mbedtls_platform_entropy_poll(void *data,
+                                   unsigned char *output, size_t len, size_t *olen)
+ {
+@@ -178,7 +182,21 @@ int mbedtls_platform_entropy_poll(void *data,
+     ((void) ret);
+ #endif /* HAVE_GETRANDOM */
+ 
+-#if defined(HAVE_SYSCTL_ARND)
++#if defined(__vita__)
++    ((void) file);
++    ((void) read_len);
++    *olen = 0;
++    while (len > 0) {
++        size_t n = len > 256 ? 256 : len;
++        if (getentropy(output, n) != 0) {
++            return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
++        }
++        output += n;
++        len -= n;
++        *olen += n;
++    }
++    return 0;
++#elif defined(HAVE_SYSCTL_ARND)
+     ((void) file);
+     ((void) read_len);
+     if (sysctl_arnd_wrapper(output, len) == -1) {
+diff --git a/library/platform_util.c b/library/platform_util.c
+index 1cab42f..29352e8 100644
+--- a/library/platform_util.c
++++ b/library/platform_util.c
+@@ -219,7 +219,7 @@ void (*mbedtls_test_hook_test_fail)(const char *, int, const char *);
+ #include <unistd.h>
+ #endif
+ 
+-#if (defined(_POSIX_VERSION) && _POSIX_VERSION >= 199309L) || defined(__HAIKU__)
++#if (defined(_POSIX_VERSION) && _POSIX_VERSION >= 199309L) || defined(__HAIKU__) || defined(__vita__)
+ mbedtls_ms_time_t mbedtls_ms_time(void)
+ {
+     int ret;

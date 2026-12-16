@@ -1,0 +1,6 @@
+VitaLuna UI raster atlas, derived from TeX Gyre Adventor 2.501
+qagr.pfb SHA256 3ec36824b2b8d1e97657318b6b335e9189286d0995b1278d369dc088545fdd4d
+qagr.afm SHA256 835fbfb312a485a8125b9712b135b2f089c0a948dc900385f9efa35045e5dd44
+qagb.pfb SHA256 39c2d6300620d8189915351d0e07276f3bbf95f9f346d1dbf46b8d2045aaec69
+qagb.afm SHA256 24846d8b63a478971f4dbc36e0461a0f131d21d828fd7e1d5cd327dc5a717cd0
+Pillow 12.3.0; offline FreeType rasterisation; custom controller icons.
